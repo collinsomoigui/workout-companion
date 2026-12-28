@@ -1,0 +1,81 @@
+@import 'tailwindcss';
+
+/* Design tokens. Change a colour here and it changes everywhere. */
+:root {
+  color-scheme: dark;
+  --bg: #061a1c; --surface: #0d282b; --raised: #16393d; --card: #0f2f32;
+  --line: #24494d; --edge: #6a9496; --track: #2c5458;
+  --ink: #eef7f5; --muted: #a3bfbf;
+  --accent: #5adbc8; --on-accent: #04211f; --warn: #ffb877;
+  --hero-a: #0e6f6a; --hero-b: #0a3540; --hero-ink: #ffffff; --hero-muted: #cdebe6;
+  --card-a: #0f6a65; --card-b: #0b333b; --scrim: rgb(0 0 0 / 0.6);
+}
+:root[data-theme='light'] {
+  color-scheme: light;
+  --bg: #f3faf8; --surface: #ffffff; --raised: #ddf0ec; --card: #ffffff;
+  --line: #c3dcd8; --edge: #64898a; --track: #bfddd8;
+  --ink: #0a2a2c; --muted: #43666a;
+  --accent: #0a6e69; --on-accent: #ffffff; --warn: #964600;
+  --hero-a: #8edbce; --hero-b: #ddf4ef; --hero-ink: #08282a; --hero-muted: #1f4b4e;
+  --card-a: #a5e4d9; --card-b: #f1fbf8; --scrim: rgb(10 42 44 / 0.45);
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme]) {
+    color-scheme: light;
+    --bg: #f3faf8; --surface: #ffffff; --raised: #ddf0ec; --card: #ffffff;
+    --line: #c3dcd8; --edge: #64898a; --track: #bfddd8;
+    --ink: #0a2a2c; --muted: #43666a;
+    --accent: #0a6e69; --on-accent: #ffffff; --warn: #964600;
+    --hero-a: #8edbce; --hero-b: #ddf4ef; --hero-ink: #08282a; --hero-muted: #1f4b4e;
+    --card-a: #a5e4d9; --card-b: #f1fbf8; --scrim: rgb(10 42 44 / 0.45);
+  }
+}
+
+@theme inline {
+  --color-bg: var(--bg); --color-surface: var(--surface); --color-raised: var(--raised); --color-card: var(--card);
+  --color-line: var(--line); --color-edge: var(--edge); --color-track: var(--track);
+  --color-ink: var(--ink); --color-muted: var(--muted);
+  --color-accent: var(--accent); --color-on-accent: var(--on-accent); --color-warn: var(--warn);
+  --color-hero-ink: var(--hero-ink); --color-hero-muted: var(--hero-muted);
+  --font-sans: 'Inter Variable', system-ui, sans-serif;
+  --font-serif: 'Source Serif 4', Georgia, serif;
+}
+
+@layer base {
+  html { -webkit-text-size-adjust: 100%; }
+  body { background: var(--bg); color: var(--ink); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+  h1, h2, h3 { font-family: var(--font-serif); font-weight: 600; text-wrap: balance; }
+  button, summary, a { cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+  button:disabled { cursor: not-allowed; opacity: 0.5; }
+  :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  h1:focus { outline: none; }
+  input[type='number'] { -moz-appearance: textfield; appearance: textfield; }
+  input::-webkit-inner-spin-button, input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+  summary { list-style: none; }
+  summary::-webkit-details-marker { display: none; }
+}
+
+@utility hero-page {
+  background: radial-gradient(120% 440px at 88% 0%, var(--hero-a) 0%, var(--hero-b) 48%, var(--bg) 100%) no-repeat var(--bg);
+}
+@utility hero-card {
+  background: linear-gradient(160deg, var(--card-a) 0%, var(--card-b) 100%);
+}
+@utility display {
+  font-family: var(--font-serif);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.05;
+}
+@utility num {
+  font-family: var(--font-serif);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+dialog::backdrop { background: var(--scrim); }
+@media (prefers-reduced-motion: no-preference) {
+  dialog[open] { animation: rise 180ms ease-out; }
+  .enter { animation: rise 220ms ease-out; }
+}
+@keyframes rise { from { opacity: 0; transform: translateY(10px); } }
