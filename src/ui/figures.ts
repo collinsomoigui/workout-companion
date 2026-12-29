@@ -76,13 +76,13 @@ const pikeLegs: SideView['legs'] = [{ to: [55, 141], toe: [60, 149] }, { to: [55
 
 export const FIGURES: Record<string, Figure> = {
   'push-up': two(pushUp(100), pushUp(130)),
-  'close-push-up': two(frontPushUp(16, false, 18), frontPushUp(16, true, 27), 'Seen from the front. Hands just inside shoulder width.'),
+  'close-push-up': two(frontPushUp(16, false, 18), frontPushUp(16, true, 21), 'Seen from the front. Hands just inside shoulder width.'),
   'wide-push-up': two(frontPushUp(43, false, 31), frontPushUp(43, true, 42), 'Seen from the front. Hands wider than your shoulders.'),
   'feet-raised-push-up': two(pushUp(100, [30, 108], [14, 119, 30, 31]), pushUp(130, [30, 108], [14, 119, 30, 31])),
   'knee-push-up': two(kneePushUp(100), kneePushUp(130)),
   'pike-push-up': two(
-    { hip: [90, 79], shoulder: at([90, 79], -45, TORSO), legs: pikeLegs, arms: [{ to: [160, 148], bend: 1 }, { to: [158, 148], bend: 1 }] },
-    { hip: [104, 90], shoulder: at([104, 90], -45, TORSO), head: [153, 136], legs: pikeLegs, arms: [{ to: [160, 148], bend: 1 }, { to: [158, 148], bend: 1 }] },
+    { hip: [86, 78], shoulder: at([86, 78], -48, TORSO), legs: pikeLegs, arms: [{ to: [150, 148], bend: 1 }, { to: [148, 148], bend: 1 }] },
+    { hip: [106, 92], shoulder: at([106, 92], -33, TORSO), head: [160, 131], legs: pikeLegs, arms: [{ mid: [128, 131], to: [150, 148] }, { mid: [126, 131], to: [148, 148] }] },
   ),
   'kneeling-row': two(row([121, 117]), row([102, 97])),
   'single-row': two(row([121, 117]), row([102, 97])),
