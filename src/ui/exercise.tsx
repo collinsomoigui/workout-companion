@@ -1,14 +1,15 @@
 import type { ReactNode } from 'react'
 import { BANDS, type BandId, type Exercise } from '../data/schema'
+import { Illustration } from './Illustration'
 import { BandIcon, Icon } from './kit'
 
 export const EQUIPMENT_NAMES = { bodyweight: 'Bodyweight', band: 'Loop band', backpack: 'Loaded backpack' }
 
-/** How to do it: picture placeholder, set-up, steps and safety. */
+/** How to do it: pictures, set-up, steps and safety. */
 export function HowTo({ ex }: { ex: Exercise }) {
   return (
     <div className="flex flex-col gap-4 text-[15px] leading-relaxed">
-      <div className="flex min-h-24 items-center justify-center rounded-2xl border-[1.5px] border-dashed border-edge p-4 text-center text-sm text-muted">Illustration to come: {ex.name.toLowerCase()}, start and end</div>
+      <Illustration id={ex.id} name={ex.name} />
       {ex.demo && <a href={ex.demo.url} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center gap-2 font-semibold text-accent underline underline-offset-4">{ex.demo.label}<Icon name="external" size={18} /><span className="sr-only">(opens a new tab)</span></a>}
       {ex.setup && <p><strong>Set up.</strong> {ex.setup}</p>}
       <ol className="flex list-decimal flex-col gap-1.5 pl-5 marker:font-semibold marker:text-accent">{ex.steps.map((s, i) => <li key={i}>{s}</li>)}</ol>

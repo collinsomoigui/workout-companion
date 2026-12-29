@@ -1,3 +1,4 @@
+import { hasPicture, Pictures } from '../ui/Illustration'
 import { useEffect, useRef, useState } from 'react'
 import { deleteSession, editSession, finishWorkout } from '../data/actions'
 import { FEELS, LIMITS, type Entry, type Feel, type Session, type SetLog } from '../data/schema'
@@ -67,8 +68,10 @@ function EntryHead({ data, e }: { data: AppData; e: Entry }) {
   const ex = data.library.get(e.exerciseId)
   return (
     <div className="flex flex-1 flex-col justify-end gap-3 pb-5 pt-5 lg:justify-start lg:pt-10">
-      <div className="flex items-center justify-between gap-3"><span className="text-sm leading-snug text-hero-muted">Illustration to come:<br />start and end position</span>
-        {ex && <button type="button" onClick={() => setHow(true)} className="min-h-11 shrink-0 rounded-full border-[1.5px] border-hero-ink px-4 text-sm font-semibold">How to do it</button>}</div>
+      <div className="flex items-end gap-3 lg:flex-col lg:items-start">
+        {ex && hasPicture(ex.id) && <button type="button" onClick={() => setHow(true)} aria-label={`See how to do ${e.name}`} className="block min-w-0 max-w-md flex-1 text-left lg:w-full"><Pictures id={ex.id} name={e.name} small /></button>}
+        {ex && <button type="button" onClick={() => setHow(true)} className="min-h-11 shrink-0 rounded-full border-[1.5px] border-hero-ink px-4 text-sm font-semibold">How to do it</button>}
+      </div>
       <Title sub={targetText(e.target, e.unit, e.side)}>{e.name}</Title>
       {e.target.slow && <p className="text-[15px] font-semibold">Take 3 seconds to lower each rep.</p>}
       {how && ex && <Modal title={e.name} onClose={() => setHow(false)}><HowTo ex={ex} /><Button small onClick={() => setHow(false)}>Back to workout</Button></Modal>}

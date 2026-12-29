@@ -34,3 +34,7 @@ npm run e2e     # clicks through the real app at phone and laptop size
 React, TypeScript, Vite and Tailwind CSS, with records in IndexedDB through Dexie, and Zod to check backup files. The code has three layers: screens (`src/screens`, `src/ui`), workout rules (`src/logic`) and storage (`src/data`). Screens change data only through `src/data/actions.ts` and small Dexie calls for undo.
 
 Finished workouts keep a copy of the exercise and target of that day, so editing the routine never rewrites history.
+
+## Exercise pictures
+
+The pictures in `public/exercises` are renders of a posed 3D figure made for this app. The body is based on MakeHuman data (CC0). Exercises you add yourself show a "no picture yet" box.
