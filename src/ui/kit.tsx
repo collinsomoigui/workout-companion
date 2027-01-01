@@ -20,6 +20,12 @@ const PATHS = {
   lowerArrow: 'M12 5v14M6 13l6 6 6-6',
   pause: 'M9 6v12M15 6v12',
   external: 'M14 5h5v5M19 5l-8 8M17 14v4a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1h4',
+  sets: 'M3 12h18M6 8v8M18 8v8',
+  meal: 'M4 12h16a8 8 0 0 1-16 0zM9 8c0-2 2-2 2-4M14 8c0-2 2-2 2-4',
+  clock: 'M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM12 8v4l3 2',
+  list: 'M8 6h12M8 12h12M8 18h12M4 6v.01M4 12v.01M4 18v.01',
+  info: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 11v5M12 8v.01',
+  edit: 'M4 20l1-4L16 5l3 3L8 19z',
 } as const
 export type IconName = keyof typeof PATHS
 export const Icon = ({ name, size = 24, stroke = 2 }: { name: IconName; size?: number; stroke?: number }) => (
@@ -27,9 +33,10 @@ export const Icon = ({ name, size = 24, stroke = 2 }: { name: IconName; size?: n
 )
 export const PlayIcon = () => <svg aria-hidden="true" width="16" height="18" viewBox="0 0 16 18" className="shrink-0"><path d="M1 1.8v14.4a1 1 0 0 0 1.5.9l12.4-7.2a1 1 0 0 0 0-1.8L2.5.9A1 1 0 0 0 1 1.8z" fill="currentColor" /></svg>
 
-type BtnProps = ButtonHTMLAttributes<HTMLButtonElement> & { look?: 'main' | 'outline' | 'text' | 'danger'; small?: boolean }
+type BtnProps = ButtonHTMLAttributes<HTMLButtonElement> & { look?: 'main' | 'amber' | 'outline' | 'text' | 'danger'; small?: boolean }
 const LOOKS = {
   main: 'bg-accent text-on-accent font-bold',
+  amber: 'bg-amber text-on-amber font-bold',
   outline: 'border-[1.5px] border-edge text-ink font-semibold',
   text: 'text-ink font-semibold',
   danger: 'border-[1.5px] border-warn text-warn font-semibold',
@@ -43,24 +50,19 @@ export const IconButton = ({ icon, label, className = '', ...p }: Omit<BtnProps,
 
 export const Card = ({ title, side, children, className = '' }: { title?: ReactNode; side?: ReactNode; children: ReactNode; className?: string }) => (
   <section className={`flex flex-col gap-3 rounded-3xl border border-line bg-card p-[18px] ${className}`}>
-    {title && <div className="flex items-baseline justify-between gap-3"><h2 className="text-[22px] leading-tight">{title}</h2>{side && <span className="shrink-0 text-sm text-muted">{side}</span>}</div>}
+    {title && <div className="flex items-baseline justify-between gap-3"><h2 className="text-[20px] leading-tight">{title}</h2>{side && <span className="shrink-0 text-sm text-muted">{side}</span>}</div>}
     {children}
   </section>
 )
 
-export const Segments = ({ total, on, height = 8, label }: { total: number; on: number; height?: number; label?: string }) => (
+export const Segments = ({ total, on, height = 8, label, light }: { total: number; on: number; height?: number; label?: string; /** For use on the black header or a picture. */ light?: boolean }) => (
   <div {...(label ? { role: 'img', 'aria-label': label } : { 'aria-hidden': true })} className="flex gap-1" style={{ height }}>
-    {Array.from({ length: total }, (_, i) => <span key={i} className={`flex-1 rounded ${i < on ? 'bg-accent' : 'bg-track'}`} />)}
+    {Array.from({ length: total }, (_, i) => <span key={i} className={`flex-1 rounded ${i < on ? (light ? 'bg-amber' : 'bg-accent') : light ? 'bg-white/35' : 'bg-track'}`} />)}
   </div>
 )
 
-export const Loops = ({ className = '' }: { className?: string }) => (
-  <svg aria-hidden="true" viewBox="0 0 348 210" fill="none" className={className}><g transform="rotate(-24 262 62)" stroke="var(--accent)">
-    <ellipse cx="262" cy="62" rx="126" ry="54" strokeWidth="20" opacity="0.22" /><ellipse cx="262" cy="62" rx="90" ry="32" strokeWidth="13" opacity="0.4" /><ellipse cx="262" cy="62" rx="58" ry="15" strokeWidth="7" opacity="0.75" />
-  </g></svg>
-)
 export const RestLoops = () => (
-  <svg aria-hidden="true" viewBox="0 0 350 96" fill="none" className="w-full max-w-[350px]"><g stroke="var(--accent)">
+  <svg aria-hidden="true" viewBox="0 0 350 96" fill="none" className="w-full max-w-[350px]"><g stroke="var(--amber)">
     <ellipse cx="175" cy="70" rx="160" ry="20" strokeWidth="16" opacity="0.22" /><ellipse cx="175" cy="58" rx="116" ry="14" strokeWidth="11" opacity="0.4" /><ellipse cx="175" cy="48" rx="76" ry="9" strokeWidth="7" opacity="0.75" />
   </g></svg>
 )
@@ -69,19 +71,38 @@ export const BandIcon = ({ id, width = 56 }: { id: BandId; width?: number }) => 
   return <svg aria-hidden="true" width={width} viewBox="0 0 56 32" fill="none" className="shrink-0"><ellipse cx="28" cy="16" rx="23" ry="11" stroke="var(--edge)" strokeWidth={b.thickness + 2} /><ellipse cx="28" cy="16" rx="23" ry="11" stroke={b.colour} strokeWidth={b.thickness} /></svg>
 }
 
-/** A screen title. It takes focus when the screen opens, so screen readers announce where you are. */
-export const Title = ({ children, sub, action }: { children: ReactNode; sub?: ReactNode; action?: ReactNode }) => {
-  const ref = useRef<HTMLHeadingElement>(null)
-  useEffect(() => { ref.current?.focus({ preventScroll: true }) }, [])
+/** A progress ring for the black header. */
+export const Ring = ({ icon, done, total, label }: { icon: IconName; done: number; total: number; label: string }) => {
+  const r = 39, round = 2 * Math.PI * r, part = total ? Math.min(1, done / total) : 0
   return (
-    <div className="flex items-start justify-between gap-4 text-hero-ink">
-      <div className="flex min-w-0 flex-col gap-1.5"><h1 ref={ref} tabIndex={-1} className="display text-[38px]">{children}</h1>{sub && <p className="text-[15px] leading-normal text-hero-muted">{sub}</p>}</div>
-      {action}
+    <div role="img" aria-label={`${label}: ${done} of ${total}`} className="flex flex-1 flex-col items-center gap-1.5">
+      <span className="relative size-[86px]">
+        <svg viewBox="0 0 86 86" fill="none" strokeWidth="5" className="size-full"><circle cx="43" cy="43" r={r} stroke="var(--head-track)" />{part > 0 && <circle cx="43" cy="43" r={r} stroke="var(--amber)" strokeLinecap="round" strokeDasharray={`${round * part} ${round}`} transform="rotate(-90 43 43)" />}</svg>
+        <span className="absolute inset-0 flex flex-col items-center justify-center gap-0.5"><Icon name={icon} size={20} /><span className="text-[15px] font-bold leading-tight">{done} of {total}</span></span>
+      </span>
+      <span className="text-center text-[13px] leading-tight">{label}</span>
     </div>
   )
 }
+
+/** Every screen has the same shape: a black header, and a rounded sheet that overlaps it. */
+export const Screen = ({ head, narrow, children }: { head: ReactNode; narrow?: boolean; children: ReactNode }) => (
+  <>
+    <header className="band px-5 pb-12 pt-5 lg:px-10 lg:pb-14 lg:pt-9"><div className="mx-auto flex max-w-5xl flex-col gap-4">{head}</div></header>
+    <div className="relative -mt-7 rounded-t-[30px] bg-bg px-4 pb-32 pt-5 lg:px-10 lg:pb-12 lg:pt-8"><div className="mx-auto max-w-5xl"><div className={`flex flex-col gap-4 ${narrow ? 'max-w-lg' : ''}`}>{children}</div></div></div>
+  </>
+)
+
+/** A screen title. It takes focus when the screen opens, so screen readers announce where you are. */
+export const Title = ({ children, sub, small }: { children: ReactNode; sub?: ReactNode; small?: boolean }) => {
+  const ref = useRef<HTMLHeadingElement>(null)
+  useEffect(() => { ref.current?.focus({ preventScroll: true }) }, [])
+  return (
+    <div className="flex min-w-0 flex-col gap-1.5"><h1 ref={ref} tabIndex={-1} className={`display ${small ? 'text-[28px] lg:text-[36px]' : 'text-[38px]'}`}>{children}</h1>{sub && <p className="text-[15px] leading-normal text-head-muted">{sub}</p>}</div>
+  )
+}
 export const BackLink = ({ to, children }: { to: string; children: ReactNode }) => (
-  <a href={`#${to}`} className="-ml-1 inline-flex min-h-11 items-center gap-1 self-start pr-3 text-[15px] font-semibold text-hero-ink"><Icon name="back" size={20} />{children}</a>
+  <a href={`#${to}`} className="-ml-1 inline-flex min-h-11 items-center gap-1 self-start pr-3 text-[15px] font-semibold"><Icon name="back" size={20} />{children}</a>
 )
 
 export function Switch({ checked, onChange, label, hint }: { checked: boolean; onChange: (v: boolean) => void; label: string; hint?: string }) {

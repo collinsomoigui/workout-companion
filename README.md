@@ -38,3 +38,5 @@ Finished workouts keep a copy of the exercise and target of that day, so editing
 ## Exercise pictures
 
 The pictures in `public/exercises` are renders of a posed 3D figure made for this app. The body is based on MakeHuman data (CC0). Exercises you add yourself show a "no picture yet" box.
+
+The body pictures in `public/body` come from the same CC0 body: one plain picture per side, plus one see-through glow for each muscle. The app stacks them, so they follow whatever routine is set.

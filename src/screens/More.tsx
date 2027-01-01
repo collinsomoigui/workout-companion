@@ -6,16 +6,16 @@ import { ROUTINES } from '../data/routines'
 import { DAY_NAMES, fullDate, toKey, today } from '../logic/dates'
 import { countSets, plural } from '../logic/workout'
 import { chime, go, readySound, type AppData } from '../ui/hooks'
-import { BackLink, BandIcon, Button, Card, Choice, Field, field, Icon, Modal, Stepper, Switch, Title, useFeedback } from '../ui/kit'
+import { BackLink, BandIcon, Button, Card, Choice, Field, field, Icon, Modal, Screen, Stepper, Switch, Title, useFeedback } from '../ui/kit'
 import { Caution, EQUIPMENT_NAMES, HowTo } from '../ui/exercise'
 
-const Page = ({ title, sub, children }: { title: string; sub?: ReactNode; children: ReactNode }) => <div className="mx-auto flex w-full max-w-lg flex-col gap-4 lg:mx-0"><BackLink to="/more">More</BackLink><Title sub={sub}>{title}</Title>{children}</div>
+const Page = ({ title, sub, children }: { title: string; sub?: ReactNode; children: ReactNode }) => <Screen narrow head={<><BackLink to="/more">More</BackLink><Title sub={sub}>{title}</Title></>}>{children}</Screen>
 const LINKS = [['equipment', 'Equipment', 'Your bands and backpack'], ['exercises', 'Exercises', 'Instructions, and add your own'], ['routine', 'Routine', 'Switch or restore'], ['backup', 'Backup', 'Export, import and reset'], ['settings', 'Settings', 'Theme, rest timer and protein'], ['safety', 'Train safely', 'Effort, pain and recovery']] as const
 
 export function More({ data }: { data: AppData }) {
   return (
-    <div className="flex flex-col gap-5"><Title sub="Your records stay on this device.">More</Title>
-      <ul className="grid gap-2 lg:grid-cols-2">{LINKS.map(([k, n, h]) => <li key={k}><a href={`#/more/${k}`} className="flex min-h-[72px] items-center justify-between gap-3 rounded-3xl border border-line bg-card px-[18px] py-3"><span className="flex flex-col gap-0.5"><span className="text-base font-semibold">{n}</span><span className="text-sm text-muted">{k === 'routine' ? data.routine.name : h}</span></span><Icon name="next" size={20} /></a></li>)}</ul></div>
+    <Screen head={<Title sub="Your records stay on this device.">More</Title>}>
+      <ul className="grid gap-2 lg:grid-cols-2">{LINKS.map(([k, n, h]) => <li key={k}><a href={`#/more/${k}`} className="flex min-h-[72px] items-center justify-between gap-3 rounded-3xl border border-line bg-card px-[18px] py-3"><span className="flex flex-col gap-0.5"><span className="text-base font-semibold">{n}</span><span className="text-sm text-muted">{k === 'routine' ? data.routine.name : h}</span></span><Icon name="next" size={20} /></a></li>)}</ul></Screen>
   )
 }
 
@@ -57,12 +57,11 @@ export function ExercisePage({ data, id }: { data: AppData; id: string }) {
     go('/more/exercises')
   }
   return (
-    <div className="mx-auto flex w-full max-w-lg flex-col gap-4 lg:mx-0"><BackLink to="/more/exercises">Exercises</BackLink>
-      <Title sub={`${ex.muscle}, ${EQUIPMENT_NAMES[ex.equipment].toLowerCase()}${on.length ? `. On ${on.join(' and ')}` : ''}`}>{ex.name}</Title>
+    <Screen narrow head={<><BackLink to="/more/exercises">Exercises</BackLink><Title sub={`${ex.muscle}, ${EQUIPMENT_NAMES[ex.equipment].toLowerCase()}${on.length ? `. On ${on.join(' and ')}` : ''}`}>{ex.name}</Title></>}>
       <Card><HowTo ex={ex} /></Card>
       <Button look="outline" small onClick={() => setEdit(true)}>Edit exercise</Button>
       <Button look="outline" small onClick={() => go(`/progress/exercises/${id}`)}>See progress</Button>
-      {!ex.removed && <Button look="text" small className="!text-warn" onClick={remove}>Remove exercise</Button>}</div>
+      {!ex.removed && <Button look="text" small className="!text-warn" onClick={remove}>Remove exercise</Button>}</Screen>
   )
 }
 function ExerciseForm({ ex, onDone }: { ex: Exercise; onDone: (id?: string) => void }) {
@@ -78,7 +77,7 @@ function ExerciseForm({ ex, onDone }: { ex: Exercise; onDone: (id?: string) => v
     await saveExercise(out); say(ex.id ? 'Exercise updated' : 'Exercise added to your library'); onDone(out.id)
   }
   return (
-    <div className="mx-auto flex w-full max-w-lg flex-col gap-4 lg:mx-0"><Title sub={ex.id ? 'Past workouts keep the old name.' : 'Add it here, then put it on a day in Plan.'}>{ex.id ? 'Edit exercise' : 'New exercise'}</Title>
+    <Screen narrow head={<Title sub={ex.id ? 'Past workouts keep the old name.' : 'Add it here, then put it on a day in Plan.'}>{ex.id ? 'Edit exercise' : 'New exercise'}</Title>}>
       <Field label="Name" error={name}>{(p) => <input {...p} value={x.name} maxLength={80} onChange={(e) => setX({ ...x, name: e.target.value })} className={field} />}</Field>
       <Field label="Main muscle">{(p) => <select {...p} value={x.muscle} onChange={(e) => setX({ ...x, muscle: e.target.value as Exercise['muscle'] })} className={field}>{MUSCLES.map((m) => <option key={m}>{m}</option>)}</select>}</Field>
       <div className="grid grid-cols-2 gap-3"><Field label="Counted in">{(p) => <select {...p} value={x.unit} onChange={(e) => setX({ ...x, unit: e.target.value as Exercise['unit'] })} className={field}><option value="reps">Reps</option><option value="seconds">Seconds</option><option value="steps">Steps</option></select>}</Field>
@@ -87,7 +86,7 @@ function ExerciseForm({ ex, onDone }: { ex: Exercise; onDone: (id?: string) => v
       <Field label="Set up, optional">{(p) => <textarea {...p} rows={2} maxLength={600} value={x.setup ?? ''} onChange={(e) => setX({ ...x, setup: e.target.value })} className={`${field} py-3`} />}</Field>
       <Field label="Instructions, one step on each line" error={how}>{(p) => <textarea {...p} rows={5} value={steps} onChange={(e) => setSteps(e.target.value)} className={`${field} py-3`} />}</Field>
       <Field label="Safety note, optional">{(p) => <textarea {...p} rows={2} maxLength={400} value={x.safety ?? ''} onChange={(e) => setX({ ...x, safety: e.target.value })} className={`${field} py-3`} />}</Field>
-      <Button onClick={save}>Save exercise</Button><Button look="text" small onClick={() => onDone()}>Cancel</Button></div>
+      <Button onClick={save}>Save exercise</Button><Button look="text" small onClick={() => onDone()}>Cancel</Button></Screen>
   )
 }
 

@@ -5,7 +5,7 @@ import { MEASURES } from '../data/schema'
 import { DAY_NAMES, longDate, today } from '../logic/dates'
 import { activeItems } from '../logic/workout'
 import { go, type AppData } from '../ui/hooks'
-import { BackLink, Button, Card, Field, field, Icon, Title, useFeedback } from '../ui/kit'
+import { BackLink, Button, Card, Field, field, Icon, Screen, Title, useFeedback } from '../ui/kit'
 import { suggestions } from './Today'
 
 /** A suggested next step. The routine changes only after a choice and a tap on Update. */
@@ -15,7 +15,7 @@ export function NextStep({ data, id }: { data: AppData; id: string }) {
   const [pick, setPick] = useState(-1)
   const [days, setDays] = useState(on)
   const { say } = useFeedback()
-  if (!s || !ex) return <div className="flex flex-col gap-4"><BackLink to="/today">Today</BackLink><Title sub="Your routine is up to date.">Nothing to adjust</Title></div>
+  if (!s || !ex) return <Screen head={<><BackLink to="/today">Today</BackLink><Title sub="Your routine is up to date.">Nothing to adjust</Title></>}><Button look="outline" small className="self-start" onClick={() => go('/today')}>Back to Today</Button></Screen>
   const option = s.options[pick]
   const save = async () => {
     const before = { routine: data.routine, answered: data.settings.answered }
@@ -24,16 +24,15 @@ export function NextStep({ data, id }: { data: AppData; id: string }) {
     go('/today')
   }
   return (
-    <div className="mx-auto flex w-full max-w-lg flex-col gap-4">
-      <BackLink to="/today">Today</BackLink>
-      <Title sub={`${ex.name}. ${s.reason}`}>{s.direction === 'up' ? 'Ready for a little more?' : 'Want to ease this one?'}</Title>
+    <Screen narrow head={<><BackLink to="/today">Today</BackLink>
+      <Title sub={`${ex.name}. ${s.reason}`}>{s.direction === 'up' ? 'Ready for a little more?' : 'Want to ease this one?'}</Title></>}>
       <div role="group" aria-label={`Options for ${ex.name}`} className="flex flex-col gap-2.5">{s.options.map((o, i) => (
         <button key={i} type="button" aria-pressed={pick === i} onClick={() => setPick(i)} className={`flex min-h-[76px] items-center gap-3.5 rounded-[22px] px-4 py-3 text-left ${pick === i ? 'border-2 border-accent bg-raised' : 'border border-edge bg-card'}`}><span aria-hidden="true" className={`size-6 shrink-0 rounded-full ${pick === i ? 'border-[7px] border-accent' : 'border-[1.5px] border-edge'}`} /><span className="flex flex-col gap-0.5"><span className="text-base font-semibold">{o.label}</span><span className="text-sm text-muted">{o.hint}</span></span></button>))}</div>
       {on.length > 1 && option && option.kind !== 'stay' && <div role="group" aria-label="Use this on" className="flex flex-col gap-2"><span className="text-sm text-muted">Use this on</span><div className="flex gap-2">{on.map((i) => { const y = days.includes(i); return <button key={i} type="button" aria-pressed={y} onClick={() => setDays(y ? days.filter((d) => d !== i) : [...days, i])} className={`min-h-11 flex-1 rounded-full text-sm font-semibold ${y ? 'border-2 border-accent bg-raised' : 'border border-edge'}`}>{DAY_NAMES[i]}</button> })}</div></div>}
       <p className="text-center text-sm leading-relaxed text-muted">Your routine stays the same until you confirm here.</p>
       <Button disabled={!option || (option.kind !== 'stay' && !days.length)} onClick={save}>{option?.kind === 'stay' ? 'Keep my routine' : 'Update my routine'}</Button>
       <Button look="text" small onClick={async () => { await answerSuggestion(id, s.sessionId); say('We will ask again after your next session'); go('/today') }}>Decide later</Button>
-    </div>
+    </Screen>
   )
 }
 
@@ -64,9 +63,8 @@ export function CheckinForm({ data }: { data: AppData }) {
     say('Check-in saved'); go('/progress/checkins')
   }
   return (
-    <div className="mx-auto flex w-full max-w-lg flex-col gap-4">
-      <BackLink to="/progress/checkins">Check-ins</BackLink>
-      <Title sub={`${longDate(today())}. Every part is optional.`}>Check-in</Title>
+    <Screen narrow head={<><BackLink to="/progress/checkins">Check-ins</BackLink>
+      <Title sub={`${longDate(today())}. Every part is optional.`}>Check-in</Title></>}>
       <Card title="Tape measurements" side="cm"><p className="-mt-1 text-sm leading-relaxed text-muted">Relax the muscle, keep the tape snug, and measure at the same spot each time.</p>
         <div className="grid grid-cols-2 gap-3">{MEASURES.map((x) => <Field key={x.id} label={x.name} error={bad(x.id)}>{(p) => <input {...p} inputMode="decimal" value={m[x.id] ?? ''} placeholder={last?.measures[x.id] ? `Last ${last.measures[x.id]}` : ''} onChange={(e) => setM({ ...m, [x.id]: e.target.value.replace(/[^\d.,]/g, '').slice(0, 5) })} className={field} />}</Field>)}</div></Card>
       <Card title="Push-up test"><Field label="Good push-ups in one go. Stop when your form slips.">{(p) => <input {...p} inputMode="numeric" value={push} placeholder={last?.pushups !== undefined ? `Last ${last.pushups}` : ''} onChange={(e) => setPush(e.target.value.replace(/\D/g, '').slice(0, 3))} className={field} />}</Field></Card>
@@ -76,6 +74,6 @@ export function CheckinForm({ data }: { data: AppData }) {
       <Field label="Note, optional">{(p) => <textarea {...p} rows={2} maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} className={`${field} py-3`} />}</Field>
       {error && <p role="alert" className="text-sm font-semibold text-warn">{error}</p>}
       <Button onClick={save}>Save check-in</Button>
-    </div>
+    </Screen>
   )
 }

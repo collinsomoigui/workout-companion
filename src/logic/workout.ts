@@ -16,6 +16,13 @@ export const setsPlanned = (s: Session) => s.entries.reduce((n, e) => n + e.sets
 export const entryClosed = (e: Entry) => e.sets.every((s) => s.status !== 'todo')
 export const activeItems = (items: RoutineItem[]) => items.filter((i) => !i.disabled)
 export const countSets = (items: RoutineItem[]) => activeItems(items).reduce((n, i) => n + i.sets, 0)
+/** A rough length in minutes, to the nearest 5: a warm-up, then each set with its rest. */
+export const minutes = (items: RoutineItem[], rest: number, library: Map<string, Exercise>) => {
+  const seconds = activeItems(items).reduce((n, i) => n + i.sets * ((library.get(i.exerciseId)?.side ?? 'none') === 'none' ? 45 : 80), 0)
+  return Math.round((6 + (seconds + countSets(items) * rest) / 60) / 5) * 5
+}
+/** The main muscles a day trains. */
+export const dayMuscles = (items: RoutineItem[], library: Map<string, Exercise>) => new Set(activeItems(items).flatMap((i) => library.get(i.exerciseId)?.muscle ?? []))
 export const plural = (n: number, one: string, many = one + 's') => `${n} ${n === 1 ? one : many}`
 
 export function makeEntry(ex: Exercise, item: RoutineItem, lastBand?: BandId): Entry {

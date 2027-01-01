@@ -3,9 +3,10 @@ import { deleteSession, editSession } from '../data/actions'
 import { db } from '../data/db'
 import { bandOf, FEELS, LIMITS, MEASURES, type Entry, type Session, type SetLog } from '../data/schema'
 import { addDays, dayNumber, fullDate, longDate, mediumDate, shortDate, shortDay, today, weekLabel, weekOf, weekStart } from '../logic/dates'
-import { doneByMuscle, entryTotal, historyOf, plural, setsByMuscle, setsDone, setsPlanned, setText, SIDE_NAMES, targetText, type Past } from '../logic/workout'
+import { activeItems, doneByMuscle, entryTotal, historyOf, plural, setsByMuscle, setsDone, setsPlanned, setText, SIDE_NAMES, targetText, type Past } from '../logic/workout'
 import { go, type AppData } from '../ui/hooks'
-import { BackLink, Button, Card, field, Icon, Title, useFeedback } from '../ui/kit'
+import { Body } from '../ui/Body'
+import { BackLink, Button, Card, field, Icon, Screen, Title, useFeedback } from '../ui/kit'
 import { weekCount } from './Today'
 
 const TABS = [['muscles', 'Muscles'], ['exercises', 'Exercises'], ['history', 'History'], ['checkins', 'Check-ins']] as const
@@ -13,30 +14,67 @@ const TABS = [['muscles', 'Muscles'], ['exercises', 'Exercises'], ['history', 'H
 export function Progress({ data, tab, id }: { data: AppData; tab: string; id?: string }) {
   const weeks = Array.from({ length: 4 }, (_, i) => weekCount(data, addDays(today(), -7 * (i + 1)))).filter((w) => w.done > 0).length
   return (
-    <div className="flex flex-col gap-4">
+    <Screen head={<>
       <Title sub={data.done.length ? `${plural(data.done.length, 'workout')} logged${weeks ? `. Active in ${weeks} of the last 4 full weeks` : ''}.` : 'Your records build up here after each workout.'}>Progress</Title>
-      <nav aria-label="Progress views" className="flex flex-wrap gap-1.5">{TABS.map(([k, n]) => <a key={k} href={`#/progress/${k}`} aria-current={tab === k ? 'page' : undefined} className={`inline-flex min-h-11 flex-auto items-center justify-center rounded-full px-2.5 text-sm font-semibold ${tab === k ? 'bg-accent text-on-accent' : 'border border-edge'}`}>{n}</a>)}</nav>
-      {tab === 'exercises' ? <Exercises data={data} id={id} /> : tab === 'history' ? <History data={data} /> : tab === 'checkins' ? <Checkins data={data} /> : <Muscles data={data} />}
-    </div>
+      <nav aria-label="Progress views" className="-mx-1 flex flex-wrap gap-1.5 lg:max-w-lg">{TABS.map(([k, n]) => <a key={k} href={`#/progress/${k}`} aria-current={tab === k ? 'page' : undefined} className={`inline-flex min-h-11 flex-auto items-center justify-center rounded-full border-[1.5px] px-2.5 text-sm font-semibold ${tab === k ? 'border-amber bg-amber text-on-amber' : 'border-head-muted'}`}>{n}</a>)}</nav></>}>
+      {tab === 'exercises' ? <Exercises data={data} id={id} /> : tab === 'history' ? <History data={data} /> : tab === 'checkins' ? <Checkins data={data} /> : <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:items-start"><WeekChart data={data} /><Muscles data={data} /></div>}
+    </Screen>
+  )
+}
+
+/** Sets or reps for each day this week. Solid is done, dashed is planned. */
+function WeekChart({ data }: { data: AppData }) {
+  const [by, setBy] = useState<'sets' | 'reps'>('sets')
+  const rows = weekOf(today()).map((d, i) => {
+    const entries = data.done.filter((s) => s.planDate === d).flatMap((s) => s.entries)
+    const items = activeItems(data.routine.days[i]!.items)
+    const plan = items.reduce((n, x) => { const ex = data.library.get(x.exerciseId); return n + (by === 'sets' ? x.sets : ex?.unit === 'reps' ? x.sets * x.max * (ex.side === 'none' ? 1 : 2) : 0) }, 0)
+    return { d, i, plan, done: entries.reduce((n, e) => n + (by === 'sets' ? e.sets.filter((x) => x.status === 'done').length : e.unit === 'reps' ? entryTotal(e) : 0), 0) }
+  })
+  const top = Math.max(1, ...rows.map((r) => Math.max(r.plan, r.done))), sum = (k: 'plan' | 'done') => rows.reduce((n, r) => n + r[k], 0)
+  return (
+    <section className="flex flex-col gap-3 rounded-[26px] border border-line bg-card p-4">
+      <div className="flex items-center justify-between gap-3"><div className="flex min-w-0 flex-col"><h2 className="display text-[30px]">{plural(sum('done'), by.slice(0, -1))}</h2><p className="text-sm text-muted">this week, of {sum('plan')} planned</p></div>
+        <div role="group" aria-label="Count by" className="flex rounded-full bg-raised p-[3px]">{(['sets', 'reps'] as const).map((k) => <button key={k} type="button" aria-pressed={by === k} onClick={() => setBy(k)} className={`min-h-11 rounded-full px-3 text-sm font-semibold capitalize ${by === k ? 'bg-accent text-on-accent' : ''}`}>{k}</button>)}</div></div>
+      <ul className="flex">{rows.map((r) => {
+        const show = r.done || r.plan
+        return (
+          <li key={r.d} aria-label={`${longDate(r.d)}: ${r.done} done, ${r.plan} planned`} className="flex h-[136px] min-w-0 flex-1 flex-col px-1 items-center justify-end gap-1.5">
+            {show > 0 && <span aria-hidden="true" className={`text-[13px] leading-none ${r.done ? 'font-bold' : 'font-semibold text-muted'}`}>{show}</span>}
+            {show > 0 ? <span aria-hidden="true" className="relative w-full max-w-[30px]" style={{ height: `${(Math.max(r.plan, r.done) / top) * 88}px` }}>
+              {r.done < r.plan && <span className="absolute inset-0 rounded-b rounded-t-[9px] border-[1.5px] border-dashed border-edge" />}
+              {r.done > 0 && <span className="absolute inset-x-0 bottom-0 rounded-b rounded-t-[9px] bg-accent" style={{ height: `${(r.done / Math.max(r.plan, r.done)) * 100}%` }} />}</span>
+              : <span aria-hidden="true" className="h-1 w-full max-w-[30px] rounded-full bg-track" />}
+            <span aria-hidden="true" className="text-xs text-muted">{shortDay(r.i)}</span></li>
+        )
+      })}</ul>
+      <p className="text-[13px] text-muted">Solid is done, dashed is planned.</p>
+    </section>
   )
 }
 
 function Muscles({ data }: { data: AppData }) {
-  const rows = setsByMuscle(data.routine, data.library), start = weekStart(today())
+  const start = weekStart(today())
   const done = doneByMuscle(data.done.filter((s) => s.planDate >= start && s.planDate <= addDays(start, 6)))
-  const top = Math.max(1, ...rows.map((r) => Math.max(r.sets, done.get(r.muscle) ?? 0)))
+  const rows = setsByMuscle(data.routine, data.library).map((r) => ({ ...r, n: done.get(r.muscle) ?? 0 }))
+  for (const [muscle, n] of done) if (n && !rows.some((r) => r.muscle === muscle)) rows.push({ muscle, sets: 0, n })
+  const top = Math.max(1, ...rows.map((r) => Math.max(r.sets, r.n)))
+  const share = (r: (typeof rows)[number]) => (r.sets ? r.n / r.sets : r.n ? 1 : 0)
+  const order = [...rows].sort((a, b) => share(b) - share(a) || b.sets - a.sets)
+  const lit = new Map(rows.filter((r) => r.n > 0).map((r) => [r.muscle, share(r)]))
   return (
-    <Card title="Sets a week, by main muscle">
-      <p className="-mt-1 text-[13px] text-muted">Filled is done this week, outlined is planned. {data.routine.name}.</p>
-      <ul className="flex flex-col gap-1">{rows.map(({ muscle, sets }) => {
-        const n = done.get(muscle) ?? 0
-        return (
+    <Card title="Muscles this week" side={data.routine.name}>
+      <div className="flex items-center gap-3.5">
+        <span className="photo block w-[54%] max-w-[230px] shrink-0 rounded-[18px] px-1 py-3"><Body lit={lit} className="h-[214px]" label={lit.size ? `Muscles worked this week: ${[...lit.keys()].join(', ').toLowerCase()}` : 'No muscles worked yet this week'} /></span>
+        <ul className="min-w-0 flex-1 text-sm">{order.slice(0, 6).map((r) => <li key={r.muscle} className="flex justify-between gap-2 border-t border-line py-[7px]"><span>{r.muscle}</span><span className="shrink-0 whitespace-nowrap text-muted"><strong className="text-ink">{r.n}</strong> of {r.sets}</span></li>)}</ul>
+      </div>
+      <p className="text-[13px] leading-relaxed text-muted">Brighter means closer to the week’s planned sets.</p>
+      <details className="group border-t border-line pt-1"><summary className="flex min-h-11 items-center justify-between text-sm font-semibold text-accent">See every muscle<span className="group-open:rotate-180"><Icon name="down" size={18} /></span></summary>
+        <ul className="flex flex-col gap-1 py-2">{rows.map(({ muscle, sets, n }) => (
           <li key={muscle} className="flex h-8 items-center gap-2.5 text-sm"><span className="w-[86px] shrink-0">{muscle}</span>
             <span aria-hidden="true" className="relative h-3 flex-1"><span className="absolute inset-y-0 left-0 rounded-r border border-edge bg-track/40" style={{ width: `${(sets / top) * 100}%` }} /><span className="absolute inset-y-0 left-0 rounded-r bg-accent" style={{ width: `${(n / top) * 100}%` }} /></span>
             <span className="w-14 shrink-0 text-right"><strong>{n}</strong><span className="text-muted"> of {sets}</span></span></li>
-        )
-      })}</ul>
-      <details className="group border-t border-line pt-1"><summary className="flex min-h-11 items-center justify-between text-sm font-semibold text-accent">How to read this<span className="group-open:rotate-180"><Icon name="down" size={18} /></span></summary>
+        ))}</ul>
         <p className="text-[15px] leading-relaxed text-muted">Each set counts once, for its main muscle. Many exercises also train others: push-ups work the triceps, and rows work the biceps. Use this to spot gaps, not as a score to beat.</p></details>
     </Card>
   )
@@ -110,15 +148,14 @@ export function SessionDetail({ data, id }: { data: AppData; id: string }) {
   const s = data.done.find((x) => x.id === id)
   const { ask, say } = useFeedback()
   const [edit, setEdit] = useState(false)
-  if (!s) return <div className="flex flex-col gap-4"><BackLink to="/progress/history">History</BackLink><Title sub="It may have been deleted.">Workout not found</Title></div>
+  if (!s) return <Screen head={<><BackLink to="/progress/history">History</BackLink><Title sub="It may have been deleted.">Workout not found</Title></>}><Button look="outline" small className="self-start" onClick={() => go('/progress/history')}>Back to History</Button></Screen>
   const remove = async () => {
     if (!(await ask({ title: 'Delete this workout?', body: 'It will leave your history and charts. The day stays ticked in your week.', yes: 'Delete workout', danger: true }))) return
     await deleteSession(s.id); say('Workout deleted', () => { void db.sessions.put(s) }); go('/progress/history')
   }
   return (
-    <div className="flex flex-col gap-4">
-      <BackLink to="/progress/history">History</BackLink>
-      <Title sub={<>{longDate(s.date)}, {setsDone(s)} of {setsPlanned(s)} sets{s.finishedAt && s.finishedAt - s.startedAt < 4 * 3_600_000 ? `, ${plural(Math.max(1, Math.round((s.finishedAt - s.startedAt) / 60000)), 'minute')}` : ''}</>}>{s.name}</Title>
+    <Screen head={<><BackLink to="/progress/history">History</BackLink>
+      <Title sub={<>{longDate(s.date)}, {setsDone(s)} of {setsPlanned(s)} sets{s.finishedAt && s.finishedAt - s.startedAt < 4 * 3_600_000 ? `, ${plural(Math.max(1, Math.round((s.finishedAt - s.startedAt) / 60000)), 'minute')}` : ''}</>}>{s.name}</Title></>}>
       {s.note && <Card title="Note"><p className="text-[15px] leading-relaxed">{s.note}</p></Card>}
       <div className="grid gap-4 lg:grid-cols-2 lg:items-start">{s.entries.map((e) => (
         <Card key={e.id} title={e.name}><p className="-mt-2 text-sm text-muted">{targetText(e.target, e.unit, e.side)}{e.band && `, ${bandOf(e.band)!.name} band`}</p>
@@ -126,7 +163,7 @@ export function SessionDetail({ data, id }: { data: AppData; id: string }) {
           {e.note && <p className="text-[15px] leading-relaxed text-muted">{e.note}</p>}</Card>
       ))}</div>
       <div className="flex flex-col gap-2 lg:max-w-md"><Button look={edit ? 'main' : 'outline'} small onClick={() => { if (edit) say('Changes saved'); setEdit(!edit) }}>{edit ? 'Done' : 'Correct a number'}</Button><Button look="text" small className="!text-warn" onClick={remove}>Delete workout</Button></div>
-    </div>
+    </Screen>
   )
 }
 function EditSet({ s, e, i, x }: { s: Session; e: Entry; i: number; x: SetLog }) {

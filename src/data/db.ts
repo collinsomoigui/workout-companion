@@ -4,7 +4,7 @@ import { EXERCISES } from './exercises'
 import { ROUTINES } from './routines'
 
 export const DEFAULT_SETTINGS: Settings = {
-  id: 'app', routineId: 'balanced', theme: 'system', restSeconds: 75, autoRest: true, sound: true, proteinMeals: 4, backpack: false, answered: {},
+  id: 'app', routineId: 'balanced', theme: 'light', restSeconds: 75, autoRest: true, sound: true, proteinMeals: 4, backpack: false, answered: {},
 }
 
 export const db = new Dexie('workout-companion') as Dexie & {
@@ -16,6 +16,8 @@ export const db = new Dexie('workout-companion') as Dexie & {
   settings: EntityTable<Settings, 'id'>
 }
 db.version(1).stores({ exercises: 'id', routines: 'id', sessions: 'id, status, date', days: 'date', checkins: 'id, date', settings: 'id' })
+// The black and amber look arrived in January 2027. Devices that had never chosen a theme move to it once.
+db.version(2).upgrade((tx) => tx.table('settings').where('id').equals('app').modify((s: Settings) => { if (s.theme === 'system') s.theme = 'light' }))
 
 /** Adds anything missing, and refreshes built-in exercises that were never edited. Never touches edits or history. */
 export async function prepare() {

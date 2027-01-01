@@ -1,11 +1,11 @@
-import { hasPicture, Pictures } from '../ui/Illustration'
-import { useEffect, useRef, useState } from 'react'
+import { hasPicture, isHold, pictureUrl } from '../ui/Illustration'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { deleteSession, editSession, finishWorkout } from '../data/actions'
 import { FEELS, LIMITS, type Entry, type Feel, type Session, type SetLog } from '../data/schema'
 import { mediumDate } from '../logic/dates'
-import { amount, clock, entryClosed, entryTotal, historyOf, makeEntry, plural, setsDone, setsPlanned, setText, SIDE_NAMES, targetText, timeLeft } from '../logic/workout'
+import { amount, clock, entryClosed, entryTotal, historyOf, makeEntry, plural, setsDone, setsPlanned, setText, SIDE_NAMES, timeLeft } from '../logic/workout'
 import { chime, go, readySound, useNow, useWakeLock, type AppData } from '../ui/hooks'
-import { Button, Card, Icon, Modal, Segments, Title, useFeedback } from '../ui/kit'
+import { Button, Card, Icon, Modal, Screen, Segments, Title, useFeedback } from '../ui/kit'
 import { BandPicker, Caution, HowTo } from '../ui/exercise'
 import { ExercisePicker } from './Plan'
 import { weekCount } from './Today'
@@ -22,33 +22,28 @@ export function Workout({ data, session: s }: { data: AppData; session: Session 
   const exit = () => { say('Saved. You can resume any time.'); go('/today') }
 
   if (!s.warmedUp) return (
-    <main className="hero-page flex min-h-dvh flex-col"><div className="mx-auto flex w-full max-w-lg flex-1 flex-col gap-5 px-5 pb-6 pt-3">
-      <TextLink icon="close" onClick={exit}>Save and exit</TextLink>
-      <div className="flex-1" />
-      <Title sub="Take 5–8 minutes. Warm muscles move better and are less likely to be strained.">Warm up first</Title>
+    <main><Screen narrow head={<><TextLink icon="close" onClick={exit}>Save and exit</TextLink>
+      <Title sub="Take 5–8 minutes. Warm muscles move better and are less likely to be strained.">Warm up first</Title></>}>
       <Card><ol className="flex list-decimal flex-col gap-2 pl-5 text-[15px] leading-relaxed marker:font-semibold marker:text-accent">
         <li>March or walk on the spot for 2 minutes.</li><li>Circle your arms and hips, 10 times each way.</li><li>Do 10 slow squats with your arms reaching up.</li><li>Do a few easy reps of {s.entries[0]?.name.toLowerCase()}.</li>
       </ol></Card>
       <Caution>Stop if you feel pain, dizziness or unusual discomfort. You do not need to train to your limit to build muscle.</Caution>
       <Button onClick={() => { readySound(); void editSession(s.id, (x) => { x.warmedUp = true }) }}>I am warmed up</Button>
       <Button look="text" small onClick={discard}>Discard this workout</Button>
-    </div></main>
+    </Screen></main>
   )
 
   const at = Math.min(s.current, s.entries.length - 1), e = s.entries[at]!
   const open = (i: number) => { setList(false); void editSession(s.id, (x) => { x.current = i }); window.scrollTo(0, 0) }
   return (
-    <main className="hero-page min-h-dvh">
-      <div className="mx-auto flex min-h-dvh max-w-5xl flex-col lg:grid lg:min-h-0 lg:grid-cols-2 lg:gap-8 lg:p-8">
-        <div className="flex flex-col gap-2 px-5 pt-3 text-hero-ink lg:px-0">
-          <div className="flex items-center justify-between">
-            <TextLink icon="close" onClick={exit}>Save and exit</TextLink>
-            <button type="button" onClick={() => setList(true)} className="inline-flex min-h-11 items-center gap-1 text-sm text-hero-ink">Exercise {at + 1} of {s.entries.length}<Icon name="down" size={18} /></button>
-          </div>
-          <Segments total={s.entries.length} on={s.entries.filter(entryClosed).length} height={6} label={`${s.entries.filter(entryClosed).length} of ${s.entries.length} exercises finished`} />
-          <EntryHead key={e.id} data={data} e={e} />
-        </div>
-        <EntrySets key={e.id} data={data} s={s} e={e} at={at} open={open} />
+    <main className="min-h-dvh bg-bg">
+      <div className="mx-auto flex min-h-dvh max-w-6xl flex-col lg:grid lg:min-h-0 lg:grid-cols-2 lg:items-start lg:gap-8 lg:p-8">
+        <EntryPhoto key={e.id} data={data} e={e}>
+          <Segments total={s.entries.length} on={s.entries.filter(entryClosed).length} height={5} light label={`${s.entries.filter(entryClosed).length} of ${s.entries.length} exercises finished`} />
+          <div className="flex justify-between gap-2 text-ink"><button type="button" onClick={exit} className={PILL}><Icon name="close" size={18} />Save and exit</button>
+            <button type="button" aria-label={`Exercise ${at + 1} of ${s.entries.length}. See all`} onClick={() => setList(true)} className={PILL}><Icon name="list" size={18} />{at + 1} of {s.entries.length}</button></div>
+        </EntryPhoto>
+        <EntrySets key={`${e.id}-sets`} data={data} s={s} e={e} at={at} open={open} />
       </div>
       {s.timer && <RestBar s={s} data={data} />}
       {list && <Modal title={s.name} onClose={() => setList(false)}>
@@ -61,19 +56,23 @@ export function Workout({ data, session: s }: { data: AppData; session: Session 
     </main>
   )
 }
-const TextLink = ({ icon, onClick, children }: { icon: 'close' | 'back'; onClick: () => void; children: string }) => <button type="button" onClick={onClick} className="inline-flex min-h-11 items-center gap-1.5 self-start text-[15px] font-semibold text-hero-ink"><Icon name={icon} size={20} />{children}</button>
+const TextLink = ({ icon, onClick, children }: { icon: 'close' | 'back'; onClick: () => void; children: string }) => <button type="button" onClick={onClick} className="inline-flex min-h-11 items-center gap-1.5 self-start text-[15px] font-semibold"><Icon name={icon} size={20} />{children}</button>
 
-function EntryHead({ data, e }: { data: AppData; e: Entry }) {
+const PILL = 'inline-flex h-11 items-center gap-2 rounded-full bg-card px-4 text-sm font-semibold'
+
+/** The large picture behind the top of the screen. Start and End switch between the two positions. */
+function EntryPhoto({ data, e, children }: { data: AppData; e: Entry; children: ReactNode }) {
   const [how, setHow] = useState(false)
-  const ex = data.library.get(e.exerciseId)
+  const [end, setEnd] = useState<0 | 1>(0)
+  const ex = data.library.get(e.exerciseId), has = !!ex && hasPicture(ex.id), hold = !!ex && isHold(ex.id)
   return (
-    <div className="flex flex-1 flex-col justify-end gap-3 pb-5 pt-5 lg:justify-start lg:pt-10">
-      <div className="flex items-end gap-3 lg:flex-col lg:items-start">
-        {ex && hasPicture(ex.id) && <button type="button" onClick={() => setHow(true)} aria-label={`See how to do ${e.name}`} className="block min-w-0 max-w-md flex-1 text-left lg:w-full"><Pictures id={ex.id} name={e.name} small /></button>}
-        {ex && <button type="button" onClick={() => setHow(true)} className="min-h-11 shrink-0 rounded-full border-[1.5px] border-hero-ink px-4 text-sm font-semibold">How to do it</button>}
+    <div className={`relative shrink-0 overflow-hidden lg:sticky lg:top-8 lg:h-[min(560px,80dvh)] lg:rounded-[32px] ${has ? 'photo h-[290px]' : 'band h-44'}`}>
+      {has && (hold ? [0] as const : [0, 1] as const).map((n) => <img key={n} src={pictureUrl(ex.id, n)} alt={end === n || hold ? `${e.name}, ${hold ? 'hold' : n ? 'end' : 'start'} position` : ''} aria-hidden={end !== n && !hold} width={800} height={640} className={`absolute left-1/2 top-12 h-[222px] w-auto max-w-none -translate-x-1/2 lg:top-auto lg:bottom-0 lg:h-auto lg:w-full ${end === n || hold ? '' : 'invisible'}`} />)}
+      <div className="absolute inset-x-0 top-0 flex flex-col gap-3 bg-gradient-to-b from-black/60 to-transparent px-4 pb-8 pt-3.5">{children}</div>
+      <div className="absolute inset-x-4 bottom-10 flex items-center justify-between gap-2 text-ink lg:bottom-5">
+        {has && !hold ? <div role="group" aria-label="Position shown" className="flex rounded-full bg-card p-[3px]">{(['Start', 'End'] as const).map((n, i) => <button key={n} type="button" aria-pressed={end === i} onClick={() => setEnd(i as 0 | 1)} className={`h-11 rounded-full px-4 text-sm font-semibold ${end === i ? 'bg-accent text-on-accent' : 'text-muted'}`}>{n}</button>)}</div> : <span className="text-sm text-head-muted">{!has && 'No picture yet'}</span>}
+        {ex && <button type="button" onClick={() => setHow(true)} className={PILL}><Icon name="info" size={18} />How to do it</button>}
       </div>
-      <Title sub={targetText(e.target, e.unit, e.side)}>{e.name}</Title>
-      {e.target.slow && <p className="text-[15px] font-semibold">Take 3 seconds to lower each rep.</p>}
       {how && ex && <Modal title={e.name} onClose={() => setHow(false)}><HowTo ex={ex} /><Button small onClick={() => setHow(false)}>Back to workout</Button></Modal>}
     </div>
   )
@@ -105,7 +104,8 @@ function EntrySets({ data, s, e, at, open }: { data: AppData; s: Session; e: Ent
   }
   const hurt = e.sets.some((x) => x.feel === 'uncomfortable') && !entryClosed(e)
   return (
-    <div className={`enter flex flex-col gap-3 rounded-t-[32px] border-t border-line bg-surface px-5 pt-3 lg:rounded-[32px] lg:border lg:pb-6 ${s.timer ? 'pb-36' : 'pb-6'}`}>
+    <div className={`enter relative -mt-7 flex flex-1 flex-col gap-2 rounded-t-[30px] bg-bg px-5 pt-5 lg:mt-0 lg:rounded-none lg:px-0 lg:pt-0 ${s.timer ? 'pb-36' : 'pb-6'}`}>
+      <div className="flex flex-col gap-1"><Title small>{e.name}</Title>{e.target.slow && <p className="text-[15px] font-semibold">Take 3 seconds to lower each rep.</p>}</div>
       {e.equipment === 'band' && <details className="group" open={!e.band}><summary className="flex min-h-11 items-center justify-between text-[15px]"><span>{e.band ? <><span className="text-muted">Band: </span><strong className="capitalize">{e.band}</strong></> : <strong>Which band are you using?</strong>}</span><span className="group-open:rotate-180"><Icon name="down" size={18} /></span></summary>
         <div className="pb-2 pt-1"><BandPicker value={e.band} onChange={(band) => change((x) => { x.band = band })} /></div></details>}
       <ol className="flex flex-col">
@@ -165,7 +165,7 @@ function SetForm({ e, i, set, last, before, onLog, onCancel }: { e: Entry; i: nu
   }
   return (
     <form noValidate onSubmit={(x) => { x.preventDefault(); done() }} className="flex flex-col gap-2.5">
-      <div className="flex items-baseline justify-between gap-3"><h2 className="text-2xl">Set {i + 1}</h2><span className="text-right text-sm text-muted">Target {amount(e.target)}{last && last.status === 'done' ? `, last time ${last.value ?? `L ${last.left}, R ${last.right}`}` : ''}</span></div>
+      <div className="flex items-baseline justify-between gap-3"><h2 className="text-xl">Set {i + 1} of {e.sets.length}</h2><span className="text-right text-sm text-muted">Target {amount(e.target)}{last && last.status === 'done' ? `, last time ${last.value ?? `L ${last.left}, R ${last.right}`}` : ''}</span></div>
       {v.map((x, k) => (
         <div key={k} className="flex items-center justify-between gap-2">
           {two && <span className="w-20 text-[15px]">{names[k]}</span>}
@@ -178,7 +178,7 @@ function SetForm({ e, i, set, last, before, onLog, onCancel }: { e: Entry; i: nu
       {e.unit === 'seconds' && <Hold onStop={(n) => put(0, String(n))} />}
       {!full && <button type="button" onClick={() => { setError(''); setV(v.map(() => String(e.target.max))) }} className="min-h-11 self-center rounded-full border border-accent px-5 text-sm font-semibold text-accent">I did {e.target.max}{two ? ' on both' : ''}</button>}
       {error && <p id="set-error" role="alert" className="text-center text-sm font-semibold text-warn">{error}</p>}
-      <fieldset className="flex flex-col gap-2"><legend className="mb-2 text-sm text-muted">How did it feel, and how many good reps were left? Optional</legend>
+      <fieldset className="flex flex-col gap-2"><legend className="mb-2 text-sm text-muted">How did it feel? Optional</legend>
         <div className="grid grid-cols-2 gap-2">{FEELS.map((f) => (
           <button key={f.id} type="button" aria-pressed={feel === f.id} onClick={() => setFeel(feel === f.id ? undefined : f.id)} className={`min-h-[52px] rounded-[26px] text-sm font-semibold leading-tight ${feel === f.id ? 'border-2 border-accent bg-raised' : 'border border-edge'} ${f.id === 'uncomfortable' ? 'text-warn' : ''}`}>{f.name}<br /><span className="text-xs font-normal text-muted">{e.unit === 'seconds' && f.id !== 'uncomfortable' ? { comfortable: 'Plenty left', manageable: 'A little left', challenging: 'Almost none left' }[f.id] : f.hint}</span></button>))}</div>
       </fieldset>
@@ -207,11 +207,11 @@ function RestBar({ s, data }: { s: Session; data: AppData }) {
   const adjust = (by: number) => set((x) => { const n = Math.max(0, timeLeft(x, Date.now()) + by); x.left = n; x.total = Math.max(x.total, n); if (x.endAt !== null) x.endAt = Date.now() + n * 1000 })
   const skip = () => editSession(s.id, (x) => { delete x.timer })
   return (
-    <div role="group" aria-label="Rest timer" className="fixed inset-x-0 bottom-0 z-10 border-t border-line bg-raised pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3">
+    <div role="group" aria-label="Rest timer" className="band fixed inset-x-0 bottom-0 z-10 rounded-t-[26px] pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3">
       <div className="mx-auto flex max-w-lg flex-col gap-2 px-4">
-        <Segments total={25} on={Math.ceil((left / t.total) * 25)} height={12} />
+        <Segments total={25} on={Math.ceil((left / t.total) * 25)} height={10} light />
         {left === 0 ? (
-          <div className="flex items-center justify-between gap-3"><span role="status" className="num text-2xl">Rest done</span><Button small onClick={skip}>Start next set</Button></div>
+          <div className="flex items-center justify-between gap-3"><span role="status" className="num text-2xl">Rest done</span><Button look="amber" small onClick={skip}>Start next set</Button></div>
         ) : (
           <div className="flex flex-wrap items-center justify-center gap-x-3 min-[385px]:justify-between min-[385px]:gap-x-0">
             <div className="flex items-center"><button type="button" aria-label="15 seconds less" onClick={() => adjust(-15)} className="min-h-12 min-w-11 text-[15px] font-semibold">−15</button>
@@ -220,7 +220,7 @@ function RestBar({ s, data }: { s: Session; data: AppData }) {
             <div className="flex items-center">
             <button type="button" onClick={() => set((x) => { x.left = x.total; x.endAt = x.endAt === null ? null : Date.now() + x.total * 1000 })} className="min-h-12 px-1 text-[15px] font-semibold">Reset</button>
             <button type="button" onClick={skip} className="min-h-12 whitespace-nowrap px-1 text-[15px] font-semibold">Skip rest</button>
-            <button type="button" onClick={() => set((x) => { const n = timeLeft(x, Date.now()); x.left = n; x.endAt = x.endAt === null ? Date.now() + n * 1000 : null })} className="ml-1 min-h-12 min-w-[70px] rounded-full bg-accent px-2 text-[15px] font-bold text-on-accent">{running ? 'Pause' : 'Resume'}</button></div>
+            <button type="button" onClick={() => set((x) => { const n = timeLeft(x, Date.now()); x.left = n; x.endAt = x.endAt === null ? Date.now() + n * 1000 : null })} className="ml-1 min-h-12 min-w-[70px] rounded-full bg-amber px-2 text-[15px] font-bold text-on-amber">{running ? 'Pause' : 'Resume'}</button></div>
           </div>
         )}
       </div>
@@ -245,8 +245,7 @@ export function Summary({ data, session: s }: { data: AppData; session: Session 
   const counts = week.done + (data.days.get(s.planDate)?.done ? 0 : 1)
   const undone = s.entries.reduce((n, e) => n + e.sets.filter((x) => x.status === 'todo').length, 0)
   return (
-    <main className="hero-page min-h-dvh"><div className="mx-auto flex max-w-lg flex-col gap-4 px-5 pb-8 pt-12">
-      <Title sub={`${mediumDate(s.date)}, ${undone ? 'not finished yet' : 'all sets logged'}`}>{s.name}</Title>
+    <main><Screen narrow head={<Title sub={`${mediumDate(s.date)}, ${undone ? 'not finished yet' : 'all sets logged'}`}>{s.name}</Title>}>
       <div className="grid grid-cols-2 gap-2.5">
         <Card><div className="flex items-baseline gap-1.5"><span className="num text-[40px] leading-none">{done}</span><span className="text-sm text-muted">of {total} sets</span></div><Segments total={total} on={done} /></Card>
         <Card><div className="flex items-baseline gap-1.5"><span className="num text-[40px] leading-none">{Math.min(counts, week.total)}</span><span className="text-sm text-muted">of {week.total} this week</span></div><Segments total={week.total} on={counts} /></Card>
@@ -257,6 +256,6 @@ export function Summary({ data, session: s }: { data: AppData; session: Session 
       <Button disabled={!done} onClick={async () => { await finishWorkout(s.id, note); say('Workout saved'); go('/today', true) }}>Save workout</Button>
       {!done && <p className="text-center text-sm text-muted">Log at least one set to save this workout.</p>}
       <Button look="text" small onClick={() => go('/workout')}>Go back and edit</Button>
-    </div></main>
+    </Screen></main>
   )
 }
