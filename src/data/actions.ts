@@ -96,15 +96,16 @@ const tables = () => [db.exercises, db.routines, db.sessions, db.days, db.checki
 
 /**
  * Merge adds workouts, ticks and check-ins that are missing here, and keeps this device's routine and settings.
- * Replace swaps everything for what is in the backup.
+ * Replace swaps everything for what is in the backup, except the theme, which belongs to the device.
  */
 export async function importBackup(b: Backup, mode: 'merge' | 'replace') {
   await db.transaction('rw', tables(), async () => {
     if (mode === 'replace') {
+      const theme = (await db.settings.toCollection().first())?.theme ?? b.settings.theme
       await Promise.all(tables().map((t) => t.clear()))
       await db.exercises.bulkPut(b.exercises)
       await db.routines.bulkPut(b.routines)
-      await db.settings.put(b.settings)
+      await db.settings.put({ ...b.settings, theme })
       await db.sessions.bulkPut(b.sessions)
       await db.days.bulkPut(b.days)
       await db.checkins.bulkPut(b.checkins)

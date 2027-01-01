@@ -1,6 +1,6 @@
 # Workout companion
 
-A personal workout app for phone and laptop: **https://jazzlinkz.github.io/workout-companion/**
+A personal workout app for phone and laptop: **https://collinsomoigui.github.io/workout-companion/**
 
 It shows today's workout, walks through it set by set, times the rests and keeps a history. There is no account and no server. Workout records stay in the browser on each device, and never reach this repository.
 
